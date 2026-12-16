@@ -110,16 +110,31 @@ async def find_response(websocket, message_id):
         if response['id'] == message_id:
             return response
 
-counter = 0
-async def send(websocket, data):
-    global counter
-    message_id = counter
-    counter += 1
-    message = dict(id=message_id)
-    message.update(data)
-    task = asyncio.create_task(find_response(websocket, message_id))
-    await websocket.send(json.dumps(message))
-    return await task
+def create_send(protocol_name, websocket):
+    logger = logging.getLogger(protocol_name)
+    counter = 0
+
+    async def send(method, params):
+        nonlocal counter
+        message_id = counter
+        counter += 1
+        message = {
+            'id': message_id,
+            'method': method,
+            'params': params,
+        }
+        task = asyncio.create_task(find_response(websocket, message_id))
+        logger.info(f'Sending "{method}"...')
+        await websocket.send(json.dumps(message))
+        response = await task
+        logger.info(f'Response: {response}')
+
+        if response.get('type') == 'error':
+            raise Exception(response['error'])
+
+        return response['result']
+
+    return send
 
 def message(method, params):
     return {'method': method, 'params': params}
@@ -138,19 +153,16 @@ async def main(at_driver_host, tests):
 
     async with webdriver() as webdriver_websocket:
         async with atdriver(at_driver_host, webdriver_websocket) as atdriver_websocket:
-            logger.info('[WebDriver BiDi] Sending "session.new"...')
-            response = await send(
-                webdriver_websocket,
-                message('session.new', {'capabilities': {}})
-            )
-            logger.info(f'[WebDriver BiDi] Response: {response}')
+            send_webdriver = create_send('WebDriver BiDi', webdriver_websocket)
+            send_atdriver = create_send('AT Driver', atdriver_websocket)
 
-            logger.info('[AT Driver] Sending "session.new"...')
-            response = await send(
-                atdriver_websocket,
-                message('session.new', {})
+            response = await send_webdriver(
+                'session.new', {'capabilities': {}}
             )
-            logger.info(f'[AT Driver] Response: {response}')
+
+            response = await send_atdriver(
+                'session.new', {}
+            )
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
