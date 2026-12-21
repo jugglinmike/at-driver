@@ -155,6 +155,7 @@ async def main(at_driver_host, tests):
         async with atdriver(at_driver_host, webdriver_websocket) as atdriver_websocket:
             send_webdriver = create_send('WebDriver BiDi', webdriver_websocket)
             send_atdriver = create_send('AT Driver', atdriver_websocket)
+            host, port = atdriver_websocket.remote_address
 
             response = await send_webdriver(
                 'session.new', {'capabilities': {}}
@@ -163,6 +164,21 @@ async def main(at_driver_host, tests):
             response = await send_atdriver(
                 'session.new', {}
             )
+
+            response = await send_webdriver(
+                'browsingContext.create', {'type': 'window'}
+            )
+            for test in tests:
+                full_path = os.path.abspath(test)
+
+                await send_webdriver(
+                    'browsingContext.navigate',
+                    {
+                        'context': response['context'],
+                        'url': f'file://{full_path}?at-driver={host}:{port}'
+                    }
+                )
+                await asyncio.sleep(10)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(

@@ -2,6 +2,30 @@
 
 class AssertionError extends Error {}
 const TIMEOUT_MILLISECONDS = 5 * 1000;
+const atDriverAuthority = new URLSearchParams(location.search).get('at-driver');
+
+const onReady = () => {
+  const ws = new WebSocket(`ws://${atDriverAuthority}`);
+  const wsReady = new Promise((resolve, reject) => {
+    const onOpen = () => {
+      resolve();
+      ws.removeEventListener('open', onOpen);
+      ws.removeEventListener('error', onError);
+    };
+    const onError = () => {
+      reject();
+      ws.removeEventListener('open', onOpen);
+      ws.removeEventListener('error', onError);
+    };
+    ws.addEventListener('open', onOpen);
+    ws.addEventListener('error', onError);
+  });
+  const domReady = new Promise((resolve) => {
+    document.addEventListener('load', resolve);
+  });
+
+  return Promise.all([wsReady, domRead]).then(() => ws);
+};
 
 function createTimeout() {
   return new Promise((_, reject) => {
@@ -11,9 +35,12 @@ function createTimeout() {
 
 {
   const tests = [];
-  const runTests = async () => {
+  const runTests = async (ws) => {
     // Reject attempts to define tests asynchronously
     Object.freeze(tests);
+    ws.addEventListener('message', (event) => {
+      console.log('Message:', event.data);
+    });
 
     for (const {title, body} of tests) {
       try {
@@ -30,17 +57,24 @@ function createTimeout() {
     tests.push({title, body});
   }
 
-  Promise.resolve().then(runTests);
-
   const runTest = async (title, body) => {
     const t = {
       atDriver: {
+        async send(message) {
+          ws.send(JSON.stringify(message));
+        },
         // TODO: implement
         async userIntent() {},
         // TODO: implement
         async createSession() {},
-        // TODO: implement
-        once() {},
+        once() {
+          return new Promise((resolve) => {
+            ws.addEventListener('message', function handle(event) {
+              ws.removeEventListener('message', handle);
+              resolve(event.data);
+            });
+          });
+        },
         // TODO: implement
         on() {},
       },
@@ -58,6 +92,8 @@ function createTimeout() {
       // TODO: unsubscribe listeners
     }
   };
+
+  onReady().then(runTests);
 }
 
 function assert(value, message) {
