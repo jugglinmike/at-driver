@@ -10,7 +10,7 @@
     <script>
 'use strict';
 
-const uuid4Pattern = /^[a-f0-9]{8}-[a-f0-9]{4}-
+const uuid4Pattern = /^[a-f0-9]{8}-[a-f0-9]{4}[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i;
 
 test('session.new', async (t) => {
     const id = 84743;
