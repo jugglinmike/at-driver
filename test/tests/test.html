@@ -14,7 +14,7 @@ const uuid4Pattern = /^[a-f0-9]{8}-[a-f0-9]{4}[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{1
 
 test('session.new', async (t) => {
     const id = 84743;
-    const nextMessage = await t.atDriver.once();
+    const nextMessage = t.atDriver.once();
     t.atDriver.send({
       id,
       method: 'session.new',
@@ -55,7 +55,7 @@ test('interaction.capturedOutput', async (t) => {
 
   assert(
     messages.every(({method}) => method === 'interaction.capturedOutput'),
-    'Observed only Event messages with method "interaction.capturedOutput"
+    'Observed only Event messages with method "interaction.capturedOutput'
   );
   const string = messages.map(({params}) => params.data).join(' ');
   assert(

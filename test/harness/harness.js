@@ -1,6 +1,13 @@
 'use strict';
 
-class AssertionError extends Error {}
+class AssertionError extends Error {
+  constructor(userMessage, expectation) {
+    const message = userMessage ?
+      `${userMessage} (${expectation})` : expectation;
+
+    super(message);
+  }
+}
 const TIMEOUT_MILLISECONDS = 5 * 1000;
 const atDriverAuthority = new URLSearchParams(location.search).get('at-driver');
 
@@ -21,10 +28,10 @@ const onReady = () => {
     ws.addEventListener('error', onError);
   });
   const domReady = new Promise((resolve) => {
-    document.addEventListener('load', resolve);
+    document.addEventListener('DOMContentLoaded', resolve);
   });
 
-  return Promise.all([wsReady, domRead]).then(() => ws);
+  return Promise.all([wsReady, domReady]).then(() => ws);
 };
 
 function createTimeout() {
@@ -41,23 +48,34 @@ function createTimeout() {
     ws.addEventListener('message', (event) => {
       console.log('Message:', event.data);
     });
+    const results = [];
 
     for (const {title, body} of tests) {
       try {
-        await runTest(title, body);
+        results.push({title, ...await runTest(ws, body)});
       } catch (error) {
         // TODO report test error
         break;
       }
     }
     // TODO report results
+
+    await fetch('/results', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(results),
+    });
+
+    ws.close();
   };
 
-  async function test(title, body) {
+  globalThis.test = async function(title, body) {
     tests.push({title, body});
   }
 
-  const runTest = async (title, body) => {
+  const runTest = async (ws, body) => {
     const t = {
       atDriver: {
         async send(message) {
@@ -85,9 +103,9 @@ function createTimeout() {
 
     try {
       await Promise.race([body(t), createTimeout()]);
-      // TODO: count pass
+      return { status: 'pass' };
     } catch (error) {
-      // TODO: count failure
+      return { status: 'fail', message: error.message };
     } finally {
       // TODO: unsubscribe listeners
     }
@@ -98,25 +116,27 @@ function createTimeout() {
 
 function assert(value, message) {
   if (!value) {
-    // TODO: write message
-    throw new AssertionError();
+    throw new AssertionError(
+      message, `expected a truthy value but observed ${value}"`
+    );
   }
 }
 
 assert.equal = function(a, b, message) {
   if (!Object.is(a, b)) {
-    // TODO: write message
-    throw new AssertionError();
+    throw new AssertionError(message, `expected "${a}" to equal "${b}"`);
   }
 };
 
 assert.object = function(value, message) {
   if (!value) {
-    // TODO: write message
-    throw new AssertionError();
+    throw new AssertionError(
+      message, 'expected an object but observerd a falsey value'
+    );
   }
   if (typeof value !== 'object') {
-    // TODO: write message
-    throw new AssertionError();
+    throw new AssertionError(
+      message, `expected an object but observed a ${typeof value}`
+    );
   }
 };

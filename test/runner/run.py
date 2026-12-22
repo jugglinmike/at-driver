@@ -12,6 +12,7 @@ import time
 from create_send import create_send
 from start_atdriver import start_atdriver
 from start_webdriver import start_webdriver
+from start_webserver import start_webserver
 
 class Formatter(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter):
     pass
@@ -31,34 +32,35 @@ async def main(at_driver_host, tests):
     # 4. close webdriver
     # 5. report results
 
-    async with start_webdriver() as webdriver_websocket:
-        async with start_atdriver(at_driver_host, webdriver_websocket) as atdriver_websocket:
-            send_webdriver = create_send('WebDriver BiDi', webdriver_websocket)
-            send_atdriver = create_send('AT Driver', atdriver_websocket)
-            host, port = atdriver_websocket.remote_address
+    async with start_webserver(8000) as webserver_url:
+        async with start_webdriver() as webdriver_websocket:
+            async with start_atdriver(at_driver_host, webdriver_websocket) as atdriver_websocket:
+                send_webdriver = create_send('WebDriver BiDi', webdriver_websocket)
+                send_atdriver = create_send('AT Driver', atdriver_websocket)
+                host, port = atdriver_websocket.remote_address
 
-            response = await send_webdriver(
-                'session.new', {'capabilities': {}}
-            )
-
-            response = await send_atdriver(
-                'session.new', {}
-            )
-
-            response = await send_webdriver(
-                'browsingContext.create', {'type': 'window'}
-            )
-            for test in tests:
-                full_path = os.path.abspath(test)
-
-                await send_webdriver(
-                    'browsingContext.navigate',
-                    {
-                        'context': response['context'],
-                        'url': f'file://{full_path}?at-driver={host}:{port}'
-                    }
+                response = await send_webdriver(
+                    'session.new', {'capabilities': {}}
                 )
-                await asyncio.sleep(10)
+
+                response = await send_atdriver(
+                    'session.new', {}
+                )
+
+                response = await send_webdriver(
+                    'browsingContext.create', {'type': 'window'}
+                )
+                for test in tests:
+                    url = f'http://{webserver_url}/{test}?at-driver={host}:{port}'
+
+                    await send_webdriver(
+                        'browsingContext.navigate',
+                        {
+                            'context': response['context'],
+                            'url': url,
+                        }
+                    )
+                    await asyncio.sleep(5)
 
 if __name__ == '__main__':
     logging.basicConfig(level=os.environ.get('LOGLEVEL', 'INFO').upper())
