@@ -22,7 +22,17 @@ EXAMPLE_USAGE = '''examples:
     run.py --at-driver-host reference-implementation test1.html test2.html
 '''
 
-async def main(at_driver_host, tests):
+class ResultsQueue(asyncio.Queue):
+    def __init__(self):
+        super().__init__(1)
+        self.collected = []
+
+    async def get(self):
+        value = await super().get()
+        self.collected.append(value)
+        return value
+
+async def main(at_driver_host, log_level, tests):
     # TODO: implement test-running
     # 1. start webdriver
     # 2. create session
@@ -31,8 +41,10 @@ async def main(at_driver_host, tests):
     #    2. collect results
     # 4. close webdriver
     # 5. report results
+    logging.basicConfig(level=log_level)
+    results_queue = ResultsQueue()
 
-    async with start_webserver(8000) as webserver_url:
+    async with start_webserver(8000, results_queue.put) as webserver_url:
         async with start_webdriver() as webdriver_websocket:
             async with start_atdriver(at_driver_host, webdriver_websocket) as atdriver_websocket:
                 send_webdriver = create_send('WebDriver BiDi', webdriver_websocket)
@@ -60,10 +72,12 @@ async def main(at_driver_host, tests):
                             'url': url,
                         }
                     )
-                    await asyncio.sleep(5)
+
+                    await results_queue.get()
+
+    print(results_queue.collected)
 
 if __name__ == '__main__':
-    logging.basicConfig(level=os.environ.get('LOGLEVEL', 'INFO').upper())
 
     parser = argparse.ArgumentParser(
         description=main.__doc__,
@@ -79,6 +93,14 @@ if __name__ == '__main__':
         ''',
         required=True,
         type=str,
+    )
+    parser.add_argument(
+        '--log-level',
+        help='''
+            the logging level
+        ''',
+        choices=['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'],
+        default='WARNING',
     )
     parser.add_argument(
         'tests',

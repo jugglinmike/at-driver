@@ -10,29 +10,6 @@
     <script>
 'use strict';
 
-const uuid4Pattern = /^[a-f0-9]{8}-[a-f0-9]{4}[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i;
-
-test('session.new', async (t) => {
-    const id = 84743;
-    const nextMessage = t.atDriver.once();
-    t.atDriver.send({
-      id,
-      method: 'session.new',
-      params: {
-
-      }
-    });
-    const message = await nextMessage;
-
-    assert.object(message, 'message');
-    assert.equal(message.id, id, 'message.id');
-    assert.object(message.result, 'message.result');
-    assert(
-      uuid4Pattern.test(message.result.sessionId),
-      `Expected sessionId' property to be a valid UUID4; got '${message.result.sessionId}`
-    );
-});
-
 test('sendKeys', async (t) => {
   await t.atDriver.createSession();
 

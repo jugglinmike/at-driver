@@ -1,20 +1,31 @@
 import asyncio
 from contextlib import asynccontextmanager
+import functools
+import json
 
 from aiohttp import web
 
 host = 'localhost'
 
-async def handle_results(request):
-    print(await request.read())
+async def handle_results(on_results, request):
+    try:
+        results = json.loads(await request.read())
+        await on_results(results)
+    except Exception as e:
+        await on_results({
+          'status': 'error',
+          'message': f'Unable to parse result: "{str(e)}"',
+        })
+
     return web.Response()
 
 @asynccontextmanager
-async def start_webserver(port):
+async def start_webserver(port, on_results):
     app = web.Application()
     app.router.add_static('/tests/', path='./tests/')
     app.router.add_static('/harness/', path='./harness/')
-    app.router.add_route('POST', '/results', handle_results)
+    handle = functools.partial(handle_results, on_results)
+    app.router.add_route('POST', '/results', handle)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, host, port)

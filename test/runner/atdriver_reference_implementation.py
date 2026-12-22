@@ -1,6 +1,11 @@
+from contextlib import asynccontextmanager
+import functools
 import json
 import uuid
 import websockets.exceptions
+
+from websockets.asyncio.client import connect
+from websockets.asyncio.server import serve
 
 async def atdriver_handle(webdriver_socket, client_websocket):
     try:
@@ -45,3 +50,25 @@ async def atdriver_handle(webdriver_socket, client_websocket):
           'capabilities': {}
         }
     }))
+
+@asynccontextmanager
+async def start_atdriver(host, webdriver_socket):
+    handle = functools.partial(atdriver_handle, webdriver_socket)
+
+    async with serve(handle, 'localhost', 0) as server:
+        name = None
+
+        for socket in server.sockets:
+            name = socket.getsockname()
+            if len(name) == 2:
+                uri = f'ws://{name[0]}:{name[1]}'
+                break
+        else:
+            raise Exception('Could not infer the AT Driver server address')
+
+        (f'AT Driver now listening at {uri}...')
+
+        async with connect(uri) as websocket:
+            yield websocket
+
+        server.close()
