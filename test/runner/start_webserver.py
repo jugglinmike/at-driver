@@ -13,7 +13,7 @@ async def handle_results(on_results, request):
         await on_results(results)
     except Exception as e:
         await on_results({
-          'status': 'error',
+          'status': 'ERROR',
           'message': f'Unable to parse result: "{str(e)}"',
         })
 

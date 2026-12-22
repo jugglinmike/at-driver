@@ -77,6 +77,12 @@ async def main(at_driver_host, log_level, tests):
 
     print(results_queue.collected)
 
+    for test_result in results_queue.collected:
+        for subtest_result in test_result:
+            if subtest_result['status'] != 'PASS':
+                return 1
+    return 0
+
 if __name__ == '__main__':
 
     parser = argparse.ArgumentParser(

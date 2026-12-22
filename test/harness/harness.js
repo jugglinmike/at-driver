@@ -86,10 +86,14 @@ function createTimeout() {
         // TODO: implement
         async createSession() {},
         once() {
-          return new Promise((resolve) => {
+          return new Promise((resolve, reject) => {
             ws.addEventListener('message', function handle(event) {
               ws.removeEventListener('message', handle);
-              resolve(event.data);
+              try {
+                resolve(JSON.parse(event.data));
+              } catch (error) {
+                reject(error);
+              }
             });
           });
         },
@@ -103,9 +107,9 @@ function createTimeout() {
 
     try {
       await Promise.race([body(t), createTimeout()]);
-      return { status: 'pass' };
+      return { status: 'PASS' };
     } catch (error) {
-      return { status: 'fail', message: error.message };
+      return { status: 'FAIL', message: error.message };
     } finally {
       // TODO: unsubscribe listeners
     }
