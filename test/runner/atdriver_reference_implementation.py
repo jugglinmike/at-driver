@@ -105,6 +105,10 @@ async def start_atdriver(
     host: str,
     webdriver_socket: ClientConnection
 ) -> AsyncIterator[ClientConnection]:
+    '''A reference implementatoin of an AT Driver server. Rather than defining
+    an authentic standalone assistive technology, this implementation observes
+    on the conformance test environment directly and simulates AT behavior
+    using this priviledged information.'''
     handle = functools.partial(handle_connection, webdriver_socket)
 
     async with serve(handle, 'localhost', 0) as server:

@@ -17,6 +17,9 @@ async def find_response(
 SendFn = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 
 def create_send(protocol_name: str, websocket: ClientConnection) -> SendFn:
+    '''Create a function that sends a "command" (as defined by WebDriver BiDi
+    and AT Driver) on a given WebSocket and waits for the corresponding
+    result'''
     logger = logging.getLogger(protocol_name)
     counter = 0
 

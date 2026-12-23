@@ -28,6 +28,8 @@ async def handle_results(
 
 @asynccontextmanager
 async def start_webserver(port: int, on_results: OnResults) -> AsyncIterator[str]:
+    '''Start a web server that is capable of serving the test files (including
+    their dependencies) and of receiving results as reported from the tests'''
     app = web.Application()
     app.router.add_static('/tests/', path='./tests/')
     app.router.add_static('/harness/', path='./harness/')

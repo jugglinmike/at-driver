@@ -9,6 +9,9 @@ from websockets.asyncio.client import connect, ClientConnection
 
 @asynccontextmanager
 async def start_webdriver() -> AsyncIterator[ClientConnection]:
+    '''Launch Firefox and create a WebSocket connection to the WebDriver BiDi
+    server it exposes'''
+
     firefox = shutil.which('firefox')
 
     if firefox is None:

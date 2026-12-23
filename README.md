@@ -121,6 +121,11 @@ It is unclear whether some requirements (namely, configuring screen readers and 
 We have chosen not to proceed in this direction because we believe developers would be well-served by being able to observe the complete user experience *alongside* the low-level accessibility primitives. Assistive technologies play a critical role in shaping user experience, and this proposal's "end-to-end" nature (which encompasses the assistive technology in addition to the developer's code and the web browser) will give developers insight into that experience. Also, because this proposal exposes information about the end-user's experience (rather than a diagnostic data structure), we expect more people will be able to participate in the design and maintenance of systems built on it.
 
 
+## Conformance Test Suite
+
+This repository also includes automated tests that can be executed to determine the correctness of a given implementation of the protocol. Those tests (along with a "runner" to execute them) are defined and documented in the `test/` directory. For more information, refer to `test/README.md`.
+
+
 ## References
 
 * [ARIA-AT](https://aria-at.w3.org/)

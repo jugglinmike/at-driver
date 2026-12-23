@@ -9,7 +9,8 @@ import atdriver_reference_implementation
 async def start_atdriver(
     host: str, webdriver_socket: ClientConnection
 ) -> AsyncIterator[ClientConnection]:
-    '''Reference implementation'''
+    '''Create a WebSocket connection to some AT Driver server'''
+
     if host != 'reference-implementation':
         raise NotImplementedError('Only reference implementation is supported.')
 
