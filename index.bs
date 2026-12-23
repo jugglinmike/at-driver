@@ -6,7 +6,7 @@ Status: ED
 Group: browser-testing-tools
 Repository: w3c/at-driver
 URL: https://w3c.github.io/at-driver/
-Editor: Mike Pennisi, Bocoup https://bocoup.com, mike@bocoup.com
+Editor: Mike Pennisi, w3cid 103921, Igalia&sbquo; represented Bocoup until August 2026, mike@igalia.com
 Former Editor: Simon Pieters, Bocoup https://bocoup.com, simon@bocoup.com
 Abstract: A protocol for introspection and remote control of assistive technology software
 Markup Shorthands: markdown yes
@@ -77,7 +77,7 @@ First, the local end would establish a WebSocket connection.
 The local end then creates a session by sending
 
 ```json
-{"method":"session.new","params":{...}}
+{"method":"session.new","params":{}}
 ```
 
 The local end can then send commands to change settings or send key press actions for that session. The local end assigns a command id (which is included in the message). The remote end sends a message back with the result and the command id, so the local end knows which command the message applies to.
@@ -1054,7 +1054,7 @@ InteractionCapturedOutputParameters = {
 
 #### The interaction.userIntent Command #### {#module-interaction-userintent}
 
-The <dfn>interaction.userIntent</dfn> command simulates pressing a key combination on a keyboard.
+The <dfn>interaction.userIntent</dfn> command simulates an end-user interacting with an application that is running on the [=remote end=].
 
 <dl>
   <dt>[=Command Type=]
@@ -1094,6 +1094,22 @@ The <dfn>interaction.userIntent</dfn> command simulates pressing a key combinati
   </code>
 
 </dl>
+
+Note: Although consumers may expect a one-to-one correlation between user
+intent and AT response, such a correlation does not generally exist across all
+types of interactions and all contexts (refer to [this discussion
+thread](https://github.com/w3c/at-driver/issues/90) for more detail). This is
+why [=interaction.userIntent|the interaction.userIntent command=] produces only
+a generic {^EmptyResult^} to indicate success&mdash;the AT Driver protocol
+cannot definitively correlate a user intent with the AT responses it may
+induce. Consumers expecting a particular response should listen for the
+appropriate events, and because events induced by an intent may be emitted
+before that command's result, they should begin listening prior to sending the
+command. (For example, if a consumer expects a screen reader to vocalize text
+in response to [=press keys|a key press intent=], that consumer should begin
+listening for [=interaction.capturedOutput|the `interaction.capturedOutput`
+event=] and then send [=interaction.userIntent|the interaction.userIntent
+command=].)
 
 <div algorithm="remote end steps for interaction.userIntent">
 
@@ -1143,6 +1159,8 @@ following Message:
 ### Events ### {#module-interaction-events}
 
 #### The interaction.capturedOutput Event #### {#event-interaction-capturedOutput}
+
+The <dfn>interaction.capturedOutput</dfn> event occurs when an AT conveys new textual information to the end-user (e.g. text sent to a speech synthesizer or routed to a braille display).
 
 <dl>
   <dt>Event Type
