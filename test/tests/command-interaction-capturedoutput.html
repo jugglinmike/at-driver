@@ -5,21 +5,9 @@
     <script src="../harness/harness.js"></script>
   </head>
   <body>
-    <input type="text" />
     <div aria-live="assertive"></div>
     <script>
 'use strict';
-
-test('sendKeys', async (t) => {
-  await t.atDriver.createSession();
-
-  const input = document.querySelector('input');
-  const keys = 'foobar'.split('');
-  input.focus();
-  await t.atDriver.userIntent({name: 'pressKeys', keys});
-  await t.pause(1000);
-  assert.equal(input.value, 'foobar');
-});
 
 test('interaction.capturedOutput', async (t) => {
   await t.atDriver.createSession();

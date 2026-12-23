@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../harness/harness.js"></script>
+  </head>
+  <body>
+    <input type="text" />
+    <script>
+'use strict';
+
+test('sendKeys', async (t) => {
+  await t.atDriver.createSession();
+
+  const input = document.querySelector('input');
+  const keys = 'foobar'.split('');
+  input.focus();
+  await t.atDriver.userIntent({name: 'pressKeys', keys});
+  await t.pause(1000);
+  assert.equal(input.value, 'foobar');
+});
+    </script>
+  </body>
+</html>
