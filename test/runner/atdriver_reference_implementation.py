@@ -15,7 +15,7 @@ async def handle_message(webdriver_socket, client_websocket, raw_message):
 
     try:
         message = json.loads(raw_message)
-        id = message['id']
+        id = message.get('id')
         method = message['method']
         params = message['params']
     except Exception as e:

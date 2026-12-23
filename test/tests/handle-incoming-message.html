@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../harness/harness.js"></script>
+  </head>
+  <body>
+    <script>
+'use strict';
+
+test('not JSON', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.sendRaw('{id: 23, method: "session.new", "params": {}}');
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, null, 'response.id');
+  assert.equal(response.error, 'invalid argument', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+
+test('not an object', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.send('{"id": 23, method: "session.new", "params": {}}');
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, null, 'response.id');
+  assert.equal(response.error, 'invalid argument', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+
+test('no method (with id)', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.send({id: 123, params: {}});
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, 123, 'response.id');
+  assert.equal(response.error, 'invalid argument', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+
+test('no method (without id)', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.send({params: {}});
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, null, 'response.id');
+  assert.equal(response.error, 'invalid argument', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+
+test('unknown method (without id)', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.send({method: 'foobar.bazbop', params: {}});
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, null, 'response.id');
+  assert.equal(response.error, 'unknown command', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+
+test('unknown method (with id)', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.send({id: 234, method: 'foobar.bazbop', params: {}});
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, 234, 'response.id');
+  assert.equal(response.error, 'unknown command', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+
+test('no params (with id)', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.send({id: 345, method: 'session.new'});
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, 345, 'response.id');
+  assert.equal(response.error, 'invalid argument', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+
+test('no params (without id)', async (t) => {
+  const nextMessage = t.atDriver.once();
+  t.atDriver.send({method: 'session.new'});
+
+  const response = await nextMessage;
+
+  assert.object(response, 'response', response);
+  assert.equal(response.id, null, 'response.id');
+  assert.equal(response.error, 'invalid argument', 'response.error');
+  assert.equal(typeof response.message, 'string', 'response.message');
+});
+    </script>
+  </body>
+</html>
