@@ -1,5 +1,11 @@
 'use strict';
 
+class TimeoutError extends Error {
+  constructor() {
+    super(`Timed out after ${TIMEOUT_MILLISECONDS} milliseconds`);
+  }
+}
+
 class AssertionError extends Error {
   constructor(userMessage, expectation) {
     const message = userMessage ?
