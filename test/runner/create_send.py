@@ -1,18 +1,26 @@
 import asyncio
 import json
 import logging
+from typing import Any, Awaitable, Callable
 
-async def find_response(websocket, message_id):
+from websockets.asyncio.client import ClientConnection
+
+async def find_response(
+    websocket: ClientConnection,
+    message_id: int
+) -> dict[str, Any]:
     while True:
-        response = json.loads(await websocket.recv())
+        response: dict[str, Any] = json.loads(await websocket.recv())
         if response['id'] == message_id:
             return response
 
-def create_send(protocol_name, websocket):
+SendFn = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
+
+def create_send(protocol_name: str, websocket: ClientConnection) -> SendFn:
     logger = logging.getLogger(protocol_name)
     counter = 0
 
-    async def send(method, params):
+    async def send(method: str, params: dict[str, Any]) -> dict[str, Any]:
         nonlocal counter
         message_id = counter
         counter += 1
@@ -24,12 +32,14 @@ def create_send(protocol_name, websocket):
         task = asyncio.create_task(find_response(websocket, message_id))
         logger.info(f'Sending "{method}"...')
         await websocket.send(json.dumps(message))
-        response = await task
+        response: dict[str, Any] = await task
         logger.info(f'Response: {response}')
 
         if response.get('type') == 'error':
             raise Exception(response['error'])
 
-        return response['result']
+        result: dict[str, Any] = response['result']
+
+        return result
 
     return send

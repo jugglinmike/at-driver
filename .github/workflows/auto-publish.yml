@@ -62,3 +62,13 @@ jobs:
       - run: npm ci
       - name: Validate JSON Schema files
         run: ./scripts/validate-json-schema.js
+  check-conformance-test-runner-types:
+    name: Check Python types in the runner for the conformance test suite
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v3
+        with:
+          python-version: '3.x'
+      - run: pip install -r test/requirements.txt
+      - run: mypy --strict test

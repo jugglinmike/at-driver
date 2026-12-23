@@ -18,26 +18,26 @@ const TIMEOUT_MILLISECONDS = 5 * 1000;
 const atDriverAuthority = new URLSearchParams(location.search).get('at-driver');
 
 const onReady = () => {
-  const ws = new WebSocket(`ws://${atDriverAuthority}`);
+  const websocket = new WebSocket(`ws://${atDriverAuthority}`);
   const wsReady = new Promise((resolve, reject) => {
     const onOpen = () => {
       resolve();
-      ws.removeEventListener('open', onOpen);
-      ws.removeEventListener('error', onError);
+      websocket.removeEventListener('open', onOpen);
+      websocket.removeEventListener('error', onError);
     };
     const onError = () => {
       reject();
-      ws.removeEventListener('open', onOpen);
-      ws.removeEventListener('error', onError);
+      websocket.removeEventListener('open', onOpen);
+      websocket.removeEventListener('error', onError);
     };
-    ws.addEventListener('open', onOpen);
-    ws.addEventListener('error', onError);
+    websocket.addEventListener('open', onOpen);
+    websocket.addEventListener('error', onError);
   });
   const domReady = new Promise((resolve) => {
     document.addEventListener('DOMContentLoaded', resolve);
   });
 
-  return Promise.all([wsReady, domReady]).then(() => ws);
+  return Promise.all([wsReady, domReady]).then(() => websocket);
 };
 
 function createTimeout() {
@@ -48,23 +48,22 @@ function createTimeout() {
 
 {
   const tests = [];
-  const runTests = async (ws) => {
+  const runTests = async (websocket) => {
     // Reject attempts to define tests asynchronously
     Object.freeze(tests);
-    ws.addEventListener('message', (event) => {
+    websocket.addEventListener('message', (event) => {
       console.log('Message:', event.data);
     });
     const results = [];
 
     for (const {title, body} of tests) {
       try {
-        results.push({title, ...await runTest(ws, body)});
+        results.push({title, ...await runTest(websocket, body)});
       } catch (error) {
         // TODO report test error
         break;
       }
     }
-    // TODO report results
 
     await fetch('/results', {
       method: 'POST',
@@ -74,24 +73,24 @@ function createTimeout() {
       body: JSON.stringify(results),
     });
 
-    ws.close();
+    websocket.close();
   };
 
   globalThis.test = async function(title, body) {
     tests.push({title, body});
   }
 
-  const runTest = async (ws, body) => {
+  const runTest = async (websocket, body) => {
     const t = {
       atDriver: {
         send(message) {
           t.atDriver.sendRaw(JSON.stringify(message));
         },
         sendRaw(message) {
-          if ([WebSocket.CLOSING, WebSocket.CLOSED].includes(ws.readyState)) {
+          if ([WebSocket.CLOSING, WebSocket.CLOSED].includes(websocket.readyState)) {
             throw new Error('WebSocket closed.');
           }
-          ws.send(message);
+          websocket.send(message);
         },
         // TODO: implement
         async userIntent() {},
@@ -99,8 +98,8 @@ function createTimeout() {
         async createSession() {},
         once() {
           return new Promise((resolve, reject) => {
-            ws.addEventListener('message', function handle(event) {
-              ws.removeEventListener('message', handle);
+            websocket.addEventListener('message', function handle(event) {
+              websocket.removeEventListener('message', handle);
               try {
                 resolve(JSON.parse(event.data));
               } catch (error) {

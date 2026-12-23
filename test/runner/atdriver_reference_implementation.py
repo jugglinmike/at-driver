@@ -1,16 +1,22 @@
+from collections.abc import Callable, AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 import functools
 import json
 import logging
+from typing import Any
 import uuid
 import websockets.exceptions
 
-from websockets.asyncio.client import connect
+from websockets.asyncio.client import connect, ClientConnection
 from websockets.asyncio.server import serve
 
 logger = logging.getLogger('AT Driver server')
 
-async def handle_message(webdriver_socket, client_websocket, raw_message):
+async def handle_message(
+    webdriver_socket: ClientConnection,
+    client_websocket: ClientConnection,
+    raw_message: str
+) -> None:
     id = None
 
     try:
@@ -39,13 +45,16 @@ async def handle_message(webdriver_socket, client_websocket, raw_message):
 
     await client_websocket.send(json.dumps({
         'id': id,
-        'result': await command(params),
+        'result': await command(webdriver_socket, params),
     }))
 
-async def handle_connection(webdriver_socket, client_websocket):
+async def handle_connection(
+    webdriver_socket: ClientConnection,
+    client_websocket: ClientConnection
+) -> None:
     while True:
         try:
-            raw_message = await client_websocket.recv()
+            raw_message = await client_websocket.recv(decode=True)
             await handle_message(
                 webdriver_socket,
                 client_websocket,
@@ -60,22 +69,42 @@ async def handle_connection(webdriver_socket, client_websocket):
         except websockets.exceptions.ConnectionClosedOK:
             break
 
-COMMANDS = dict()
-def command(name):
-    def temp(func):
+CommandFn = Callable[
+    [ClientConnection, dict[str, Any]],
+    Awaitable[dict[str, Any]]
+]
+
+COMMANDS: dict[str, CommandFn] = dict()
+
+def command(name: str) -> Callable[[CommandFn], CommandFn]:
+    def temp(func: CommandFn) -> CommandFn:
         COMMANDS[name] = func
         return func
     return temp
 
 @command('session.new')
-async def session_new(params):
+async def session_new(
+    webdriver_socket: ClientConnection,
+    params: dict[str, Any]
+) -> dict[str, Any]:
     return {
       'sessionId': str(uuid.uuid4()),
       'capabilities': {}
     }
 
+@command('interaction.pressKeys')
+async def interaction_presskeys(
+    webdriver_socket: ClientConnection,
+    params: dict[str, Any]
+) -> dict[str, Any]:
+    # TODO: plum in the browsing context ID and then use an action
+    return {'foo': 'bar'}
+
 @asynccontextmanager
-async def start_atdriver(host, webdriver_socket):
+async def start_atdriver(
+    host: str,
+    webdriver_socket: ClientConnection
+) -> AsyncIterator[ClientConnection]:
     handle = functools.partial(handle_connection, webdriver_socket)
 
     async with serve(handle, 'localhost', 0) as server:

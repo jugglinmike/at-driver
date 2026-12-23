@@ -1,9 +1,14 @@
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+
+from websockets.asyncio.client import ClientConnection
 
 import atdriver_reference_implementation
 
 @asynccontextmanager
-async def start_atdriver(host, webdriver_socket):
+async def start_atdriver(
+    host: str, webdriver_socket: ClientConnection
+) -> AsyncIterator[ClientConnection]:
     '''Reference implementation'''
     if host != 'reference-implementation':
         raise NotImplementedError('Only reference implementation is supported.')

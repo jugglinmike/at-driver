@@ -7,7 +7,7 @@ import logging
 import os
 import sys
 import time
-
+from typing import Any
 
 from create_send import create_send
 from start_atdriver import start_atdriver
@@ -22,17 +22,21 @@ EXAMPLE_USAGE = '''examples:
     run.py --at-driver-host reference-implementation test1.html test2.html
 '''
 
-class ResultsQueue(asyncio.Queue):
-    def __init__(self):
+SubtestResults = list[dict[str, str]]
+
+class ResultsQueue(asyncio.Queue[SubtestResults]):
+    collected: list[SubtestResults]
+
+    def __init__(self) -> None:
         super().__init__(1)
         self.collected = []
 
-    async def get(self):
+    async def get(self) -> SubtestResults:
         value = await super().get()
         self.collected.append(value)
         return value
 
-async def main(at_driver_host, log_level, tests):
+async def main(at_driver_host: str, log_level: str, tests: list[str]) -> int:
     # TODO: implement test-running
     # 1. start webdriver
     # 2. create session

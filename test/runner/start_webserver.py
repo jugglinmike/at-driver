@@ -1,26 +1,33 @@
 import asyncio
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import functools
 import json
+from typing import Any, Awaitable, Callable
 
 from aiohttp import web
 
 host = 'localhost'
 
-async def handle_results(on_results, request):
+OnResults = Callable[[list[dict[str, Any]]], Awaitable[None]]
+
+async def handle_results(
+    on_results: OnResults,
+    request: web.Request
+) -> web.Response:
     try:
         results = json.loads(await request.read())
         await on_results(results)
     except Exception as e:
-        await on_results({
+        await on_results([{
           'status': 'ERROR',
           'message': f'Unable to parse result: "{str(e)}"',
-        })
+        }])
 
     return web.Response()
 
 @asynccontextmanager
-async def start_webserver(port, on_results):
+async def start_webserver(port: int, on_results: OnResults) -> AsyncIterator[str]:
     app = web.Application()
     app.router.add_static('/tests/', path='./tests/')
     app.router.add_static('/harness/', path='./harness/')
