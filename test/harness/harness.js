@@ -78,8 +78,14 @@ function createTimeout() {
   const runTest = async (ws, body) => {
     const t = {
       atDriver: {
-        async send(message) {
-          ws.send(JSON.stringify(message));
+        send(message) {
+          t.atDriver.sendRaw(JSON.stringify(message));
+        },
+        sendRaw(message) {
+          if ([WebSocket.CLOSING, WebSocket.CLOSED].includes(ws.readyState)) {
+            throw new Error('WebSocket closed.');
+          }
+          ws.send(message);
         },
         // TODO: implement
         async userIntent() {},

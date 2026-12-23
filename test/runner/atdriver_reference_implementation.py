@@ -1,11 +1,14 @@
 from contextlib import asynccontextmanager
 import functools
 import json
+import logging
 import uuid
 import websockets.exceptions
 
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
+
+logger = logging.getLogger('AT Driver server')
 
 async def handle_message(webdriver_socket, client_websocket, raw_message):
     id = None
@@ -86,9 +89,10 @@ async def start_atdriver(host, webdriver_socket):
         else:
             raise Exception('Could not infer the AT Driver server address')
 
-        (f'AT Driver now listening at {uri}...')
+        logger.info(f'Now listening at {uri}...')
 
         async with connect(uri) as websocket:
             yield websocket
 
+        logger.info('Closing...')
         server.close()
