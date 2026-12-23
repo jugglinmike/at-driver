@@ -7,25 +7,15 @@ import websockets.exceptions
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
-async def atdriver_handle(webdriver_socket, client_websocket):
-    try:
-        raw_message = await client_websocket.recv()
-    # > When the connection is closed, recv() raises ConnectionClosed.
-    # > Specifically, it raises ConnectionClosedOK after a normal closure and
-    # > ConnectionClosedError after a protocol error or a network failure. This
-    # > is how you detect the end of the message stream.
-    #
-    # https://websockets.readthedocs.io/en/stable/reference/sync/server.html
-    except websockets.exceptions.ConnectionClosedOK:
-        return
-
+async def handle_message(webdriver_socket, client_websocket, raw_message):
     id = None
 
     try:
         message = json.loads(raw_message)
         id = message['id']
         method = message['method']
-    except:
+        params = message['params']
+    except Exception as e:
         response = {
           'id': id,
           'error': 'invalid argument',
@@ -34,7 +24,8 @@ async def atdriver_handle(webdriver_socket, client_websocket):
         await client_websocket.send(json.dumps(response))
         return
 
-    if method != 'session.new':
+    command = COMMANDS.get(method)
+    if not command:
         response = {
           'id': id,
           'error': 'unknown command',
@@ -45,15 +36,44 @@ async def atdriver_handle(webdriver_socket, client_websocket):
 
     await client_websocket.send(json.dumps({
         'id': id,
-        'result': {
-          'sessionId': str(uuid.uuid4()),
-          'capabilities': {}
-        }
+        'result': await command(params),
     }))
+
+async def handle_connection(webdriver_socket, client_websocket):
+    while True:
+        try:
+            raw_message = await client_websocket.recv()
+            await handle_message(
+                webdriver_socket,
+                client_websocket,
+                raw_message
+            )
+        # > When the connection is closed, recv() raises ConnectionClosed.
+        # > Specifically, it raises ConnectionClosedOK after a normal closure and
+        # > ConnectionClosedError after a protocol error or a network failure. This
+        # > is how you detect the end of the message stream.
+        #
+        # https://websockets.readthedocs.io/en/stable/reference/sync/server.html
+        except websockets.exceptions.ConnectionClosedOK:
+            break
+
+COMMANDS = dict()
+def command(name):
+    def temp(func):
+        COMMANDS[name] = func
+        return func
+    return temp
+
+@command('session.new')
+async def session_new(params):
+    return {
+      'sessionId': str(uuid.uuid4()),
+      'capabilities': {}
+    }
 
 @asynccontextmanager
 async def start_atdriver(host, webdriver_socket):
-    handle = functools.partial(atdriver_handle, webdriver_socket)
+    handle = functools.partial(handle_connection, webdriver_socket)
 
     async with serve(handle, 'localhost', 0) as server:
         name = None
